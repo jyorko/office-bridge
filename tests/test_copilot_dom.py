@@ -8,8 +8,8 @@ SCRIPT = (
 ).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("empty_reply_placeholder", [False, True])
-def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, empty_reply_placeholder):  # noqa: F811
+@pytest.mark.parametrize("reply_layout", ["single", "placeholder", "split"])
+def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, reply_layout):  # noqa: F811
     html = """<button role="switch" aria-label="Turn off Work IQ" aria-checked="true">Work IQ</button>
       <span style="display:inline-block;min-width:100px;min-height:30px" id="m365-chat-editor-target-element" role="textbox" aria-label="Message Copilot" contenteditable="true" data-lexical-editor="true"></span>
       <button aria-label="Send" onclick="window.clicks=(window.clicks||0)+1">Send</button>"""
@@ -55,7 +55,7 @@ def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, empty_reply_pl
       document.body.append(turn);
       window.testNow=10000;Date.now=()=>window.testNow;
     }""")
-    if empty_reply_placeholder:
+    if reply_layout != "single":
         page.locator('[data-testid="copilot-message-div"]').evaluate("""e=>{
           const placeholder=document.createElement('div');
           placeholder.setAttribute('data-testid','markdown-reply');
@@ -64,6 +64,13 @@ def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, empty_reply_pl
           e.prepend(placeholder);
         }""")
         assert page.locator('[data-testid="markdown-reply"]').first.is_visible()
+    if reply_layout == "split":
+        page.locator('[data-testid="copilot-message-div"]').evaluate("""e=>{
+          e.insertAdjacentHTML('beforeend',
+            '<div data-testid="markdown-reply"><div data-testid="markdown-reply">'
+            + '<p>Draft action item.</p></div>'
+            + '<a href="https://example.invalid/action">Action evidence</a></div>');
+        }""")
     page.locator('[data-testid="m365-chat-llm-web-ui-chat-message"] > p').evaluate(
         "e=>e.textContent='Unrelated question'"
     )
@@ -74,6 +81,12 @@ def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, empty_reply_pl
     waiting = run("read")
     assert waiting["state"] == "awaiting_response" and waiting["submission_verified"] is True
     page.evaluate("window.testNow+=2500")
+    if reply_layout == "split":
+        page.get_by_text("Draft action item.", exact=True).evaluate(
+            "e=>e.textContent='Observed action item.'"
+        )
+        assert run("read")["state"] == "awaiting_response"
+        page.evaluate("window.testNow+=2500")
     page.evaluate("""()=>{const button=document.createElement('button');button.id='stop-test';
       button.setAttribute('aria-label','Stop generating');document.body.append(button)}""")
     assert run("read")["state"] == "awaiting_response"
@@ -88,9 +101,13 @@ def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, empty_reply_pl
     completed = run("read")
     assert completed["state"] == "completed" and completed["submission_verified"] is True
     assert "Observed project decision." in completed["answer"]
-    assert completed["citations"] == [
-        {"title": "Evidence", "url": "https://example.invalid/source"}
-    ]
+    citations = [{"title": "Evidence", "url": "https://example.invalid/source"}]
+    if reply_layout == "split":
+        answer = completed["answer"]
+        assert answer.index("Observed project decision.") < answer.index("Observed action item.")
+        assert answer.count("Observed action item.") == 1
+        citations.append({"title": "Action evidence", "url": "https://example.invalid/action"})
+    assert completed["citations"] == citations
     assert completed["citations_complete"] is False
     assert page.evaluate("window.clicks") == 1
 

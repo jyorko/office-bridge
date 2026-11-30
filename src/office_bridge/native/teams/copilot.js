@@ -168,16 +168,21 @@
     const waiting={state:'awaiting_response',request_id:pending.requestId,
       work_iq_enabled:workEnabled,submission_verified:turns.length===1};
     if (turns.length!==1) return waiting;
-    const turn=turns[0], response=turn.querySelector('[data-testid="copilot-message-div"]');
-    const replies=response ? Array.from(response.querySelectorAll('[data-testid="markdown-reply"]'))
-      .filter(e=>visible(e)&&text(e).length>0) : [];
+    const turn=turns[0], responses=turn.querySelectorAll('[data-testid="copilot-message-div"]');
+    if (responses.length!==1) return waiting;
+    const response=responses[0];
     const copy=Array.from(turn.querySelectorAll('button[data-testid="CopyButtonTestId"]')).filter(e=>
       visible(e) && e.getAttribute('aria-label')==='Copy Response' && !e.disabled);
     const stop=all('button').some(e=>/^Stop(?: generating| responding| response)?$/i.test(e.getAttribute('aria-label')||''));
-    if (!workEnabled || !response || !/^chatMessageResponse-[A-Za-z0-9_-]{1,128}$/.test(response.id) ||
-        replies.length!==1 || copy.length!==1 || stop || turn.matches('[aria-busy="true"]') ||
+    if (!workEnabled || !/^chatMessageResponse-[A-Za-z0-9_-]{1,128}$/.test(response.id) ||
+        copy.length!==1 || stop || turn.matches('[aria-busy="true"]') ||
         turn.querySelector('[aria-busy="true"]')) return waiting;
-    const answer=text(replies[0]);
+    const replySelector='[data-testid="markdown-reply"]';
+    const replies=Array.from(response.querySelectorAll(replySelector))
+      .filter(e=>visible(e) && !e.parentElement.closest(replySelector))
+      .map(element=>({element,content:(element.innerText||'').trim()}))
+      .filter(reply=>reply.content);
+    const answer=replies.map(reply=>reply.content).join('\n\n');
     if (!answer || answer.length>32000) return waiting;
     const signature=response.id+'\n'+answer;
     if (pending.lastAnswer!==signature) {
@@ -185,7 +190,7 @@
     }
     if (Date.now()-pending.stableSince<2000) return waiting;
     const citations=[],seen=new Set();
-    for (const anchor of replies[0].querySelectorAll('a[href]')) {
+    for (const anchor of replies.flatMap(reply=>Array.from(reply.element.querySelectorAll('a[href]')))) {
       let url;try {url=new URL(anchor.href,location.href);} catch (_) {continue;}
       if (!/^https?:$/.test(url.protocol) || seen.has(url.href)) continue;
       seen.add(url.href);
