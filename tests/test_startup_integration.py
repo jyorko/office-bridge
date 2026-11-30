@@ -111,6 +111,8 @@ def test_real_runtime_fallback_reuse_registration_and_bind_race(tmp_path):
         "LOCALAPPDATA",
         "APPDATA",
         "USERPROFILE",
+        "PROCESSOR_ARCHITECTURE",
+        "PROCESSOR_ARCHITEW6432",
         "ACTIONS_HOME",
         "ROBOCORP_HOME",
     }

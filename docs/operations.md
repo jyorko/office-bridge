@@ -126,6 +126,6 @@ Downloads, profiles, SDK binaries, and durable send ledgers remain under `%LOCAL
 
 Bootstrap can recreate software and an empty profile after that directory is removed. It cannot recreate downloaded receipts or historic send ledgers. A full reset explicitly requested without backups removes those records; do not preserve or restore them against that request. An empty install verifies reads only; do not replay old send requests after removing their ledger.
 
-The SDK installer verifies the pinned Microsoft NuGet package and extracted DLL hashes. The bootstrap detects the installed WebView2 Runtime and installs the official Evergreen Runtime only when missing. Runtime versions are `actions-runtime==1.1.1` and `actions-core==1.1.0`. The Windows release executable is pinned to the same Runtime version with SHA-256 checks. Work Items `0.5.0` is a transitive Runtime dependency; Office Bridge does not use its workflows or storage.
+The SDK installer verifies the pinned Microsoft NuGet package and extracted DLL hashes. The bootstrap detects the installed WebView2 Runtime and installs the official Evergreen Runtime only when missing. Runtime versions are `actions-runtime==1.1.2` and `actions-core==1.1.0`. The Windows release executable is pinned to the same Runtime version with SHA-256 checks. Work Items `0.5.0` is a transitive Runtime dependency; Office Bridge does not use its workflows or storage.
 
 Verification uses the Runtime's stateless MCP `2026-07-28` protocol with `server/discover` and per-request routing metadata.

@@ -57,11 +57,6 @@ def main() -> None:
         download(f"{base}/{asset}", binary)
         if digest(binary) != RELEASE["asset_sha256"]:
             raise RuntimeError("Downloaded Actions Runtime executable hash mismatch")
-        if target.exists():
-            backup = ROOT / ".state" / f"action-server.exe.before-runtime-{RELEASE['version']}"
-            backup.parent.mkdir(parents=True, exist_ok=True)
-            if not backup.exists():
-                shutil.copy2(target, backup)
         os.replace(binary, target)
     print(f"Installed Actions Runtime {RELEASE['version']} at {target}.")
 

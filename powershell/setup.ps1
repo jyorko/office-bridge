@@ -23,13 +23,14 @@ if (-not (Test-Path -LiteralPath $target) -or (Get-Sha256 $target) -ne $release.
         if ((Get-Sha256 $manifest) -ne $release.checksum_sha256) { throw 'Official Actions Runtime checksum manifest hash mismatch.' }
         $manifestLine = Select-String -LiteralPath $manifest -Pattern ('^([0-9a-f]{64})\s+' + [regex]::Escape($release.asset) + '\s*$')
         if (-not $manifestLine -or $manifestLine.Matches[0].Groups[1].Value -ne $release.asset_sha256) { throw 'Official manifest does not contain the pinned executable hash.' }
-        Invoke-WebRequest -UseBasicParsing -Uri "$($release.release_url)/$($release.asset)" -OutFile $binary
+        & curl.exe --fail --silent --show-error --location --max-time 300 --output $binary "$($release.release_url)/$($release.asset)"
+        if ($LASTEXITCODE -ne 0) { throw 'Could not download the pinned Actions Runtime executable.' }
         if ((Get-Sha256 $binary) -ne $release.asset_sha256) { throw 'Actions Runtime executable hash mismatch.' }
         if (Test-Path -LiteralPath $target) {
-            $backup = Join-Path $state "action-server.exe.before-runtime-$($release.version)"
-            if (-not (Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $target -Destination $backup }
+            [IO.File]::Replace($binary, $target, [NullString]::Value)
+        } else {
+            [IO.File]::Move($binary, $target)
         }
-        Move-Item -LiteralPath $binary -Destination $target -Force
     } finally {
         $canonicalParent = [IO.Path]::GetFullPath($targetDir).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
         $canonicalStage = [IO.Path]::GetFullPath($stage)
@@ -45,6 +46,10 @@ if (-not (Test-Path -LiteralPath $target) -or (Get-Sha256 $target) -ne $release.
         }
     }
 }
-Write-Output "Pinned Actions Runtime $($release.version) executable is ready."
+if ((Get-Sha256 $target) -ne $release.asset_sha256) { throw 'Installed Actions Runtime executable hash mismatch.' }
 & (Join-Path $PSScriptRoot 'initialize-rcc.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Managed RCC bootstrap initialization failed.' }
+Get-ChildItem -LiteralPath $state -File -Filter 'action-server.exe.before-runtime-*' |
+    Where-Object { $_.Name -match '^action-server\.exe\.before-runtime-\d+\.\d+\.\d+$' } |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+Write-Output "Pinned Actions Runtime $($release.version) executable is ready."
