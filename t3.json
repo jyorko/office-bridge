@@ -1,0 +1,205 @@
+{
+    "$schema":  "https://t3.codes/schema/t3.json",
+    "scripts":  [
+                    {
+                        "name":  "Start",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./powershell/start-office.ps1\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Start Dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./powershell/start-office.ps1 -Dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Stop",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./powershell/stop-office.ps1\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Restart",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./powershell/stop-office.ps1; if (-not [Environment]::ExitCode.Equals(0)) { exit 1 }; ./powershell/start-office.ps1\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Restart Dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./powershell/stop-office.ps1; if (-not [Environment]::ExitCode.Equals(0)) { exit 1 }; ./powershell/start-office.ps1 -Dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Start Dev on Free Port",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./powershell/start-office.ps1 -Dev -Port 0\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Bootstrap",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./bootstrap.ps1\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Bootstrap Dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./bootstrap.ps1 -Dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Prepare Only",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./bootstrap.ps1 -PrepareOnly\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Initialize RCC",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"./powershell/initialize-rcc.ps1\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task test",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task test\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task lint",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task lint\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task format",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task format\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task format-check",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task format-check\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task test-edit",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task test-edit\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task test-evidence",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task test-evidence\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task test-copilot",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task test-copilot\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task test-outlook",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task test-outlook\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task prepare",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task prepare\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task prepare-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task prepare-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task serve",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task serve\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task serve-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task serve-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task stop-host",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task stop-host\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task reload-teams",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task reload-teams\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task reload-outlook",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task reload-outlook\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task run-outlook-session",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task run-outlook-session\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task stop-outlook-host",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task stop-outlook-host\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task install-skills",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task install-skills\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task verify",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task verify\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task verify-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task verify-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task complete-startup",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task complete-startup\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task complete-startup-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task complete-startup-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task verify-teams-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task verify-teams-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task verify-canvas",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task verify-canvas\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task verify-outlook",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task verify-outlook\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task register",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task register\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task register-dev",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task register-dev\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task export-openapi",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task export-openapi\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task install-browser",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task install-browser\"",
+                        "icon":  "play"
+                    },
+                    {
+                        "name":  "Task install-webview2",
+                        "command":  "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"\u0026 \u0027~/.local/bin/action-server.exe\u0027 devenv --datadir .state/tasks task install-webview2\"",
+                        "icon":  "play"
+                    }
+                ]
+}
