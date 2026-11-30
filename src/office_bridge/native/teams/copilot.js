@@ -11,8 +11,9 @@
     editable:e.getAttribute('contenteditable'),disabled:!!e.disabled});
   const editors = all('#m365-chat-editor-target-element[role="textbox"][aria-label="Message Copilot"]');
   const work = all('[role="switch"]').filter(e => /Work IQ/i.test(e.getAttribute('aria-label')||''));
+  const workLabel = work.length === 1 ? work[0].getAttribute('aria-label') : null;
   const workEnabled = work.length === 1 && work[0].getAttribute('aria-checked') === 'true' &&
-      work[0].getAttribute('aria-label') === 'Turn off Work IQ';
+      (workLabel === 'Work IQ' || workLabel === 'Turn off Work IQ');
   const editor = editors.length === 1 ? editors[0] : null;
   const modelButtons=all('button').filter(e=>(e.getAttribute('aria-label')||'').endsWith(', Model Selector'));
   const modelButton=modelButtons.length===1?modelButtons[0]:null;

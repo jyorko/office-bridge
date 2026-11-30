@@ -126,8 +126,9 @@ def test_delayed_editor_update_is_verified_without_reinserting_or_sending(page):
     assert page.evaluate("window.clicks||0") == 0
 
 
-def test_model_dropdown_is_discovered_and_changes_only_an_enabled_choice(page):  # noqa: F811
-    html = """<button role="switch" aria-label="Turn off Work IQ" aria-checked="true">Work IQ</button>
+@pytest.mark.parametrize("work_iq_label", ["Work IQ", "Turn off Work IQ"])
+def test_model_dropdown_is_discovered_and_changes_only_an_enabled_choice(page, work_iq_label):  # noqa: F811
+    html = f"""<button role="switch" aria-label="{work_iq_label}" aria-checked="true">Work IQ</button>
       <span style="display:inline-block;min-width:100px;min-height:30px" id="m365-chat-editor-target-element" role="textbox" aria-label="Message Copilot" contenteditable="true" data-lexical-editor="true"></span>
       <button id="model-button" aria-label="Example, Model Selector" aria-controls="models" onclick="document.getElementById('models').hidden=!document.getElementById('models').hidden">Models</button>
       <div id="models" role="menu" aria-labelledby="model-button" hidden>
@@ -147,6 +148,12 @@ def test_model_dropdown_is_discovered_and_changes_only_an_enabled_choice(page): 
             [SCRIPT, {"phase": phase, "model": model}],
         )
 
+    assert run("status") == {
+        "state": "ready",
+        "work_iq_enabled": True,
+        "composer_nonempty": False,
+        "model": "Example",
+    }
     assert run("models")["state"] == "model_menu_opening"
     choices = run("models")
     assert choices["model"] == "Example" and len(choices["models"]) == 3
@@ -159,6 +166,9 @@ def test_model_dropdown_is_discovered_and_changes_only_an_enabled_choice(page): 
     page.locator('[role="textbox"]').fill("Existing draft")
     assert run("select_model", "Example")["state"] == "draft_exists"
     assert page.locator('[role="textbox"]').inner_text() == "Existing draft"
+    page.locator('[role="switch"]').evaluate("e => e.setAttribute('aria-checked', 'false')")
+    assert run("status")["work_iq_enabled"] is False
+    assert run("models")["state"] == "model_selector_unavailable"
 
 
 def test_model_submenus_are_discovered_without_selecting_and_exact_model_is_verified(page):  # noqa: F811
