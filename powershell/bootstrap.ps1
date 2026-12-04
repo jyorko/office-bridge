@@ -34,10 +34,17 @@ New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
 $oldActionsHome = $env:ACTIONS_HOME
 $hadActionsHome = Test-Path Env:ACTIONS_HOME
+$oldSslCertFile = $env:SSL_CERT_FILE
+$hadSslCertFile = Test-Path Env:SSL_CERT_FILE
 $oldTeamsAccount = $env:OFFICE_BRIDGE_TEAMS_ACCOUNT
 $hadTeamsAccount = Test-Path Env:OFFICE_BRIDGE_TEAMS_ACCOUNT
 try {
     if ([string]::IsNullOrWhiteSpace($env:ACTIONS_HOME)) { $env:ACTIONS_HOME = Join-Path $env:LOCALAPPDATA 'OfficeActionServer\rcc-actions' }
+    # uv needs the CA bundle that RCC materializes from the active trust profile.
+    $rccCaBundle = Join-Path $env:ACTIONS_HOME 'ca-bundle.pem'
+    if ([string]::IsNullOrWhiteSpace($env:SSL_CERT_FILE) -and (Test-Path -LiteralPath $rccCaBundle -PathType Leaf)) {
+        $env:SSL_CERT_FILE = $rccCaBundle
+    }
     if (-not [string]::IsNullOrWhiteSpace($TeamsAccount)) { $env:OFFICE_BRIDGE_TEAMS_ACCOUNT = $TeamsAccount }
 
     # Install the pinned SDK, then use the SDK to check the Evergreen Runtime.
@@ -81,6 +88,7 @@ try {
     Remove-Item Env:OFFICE_BRIDGE_TEAMS_ACCOUNT -ErrorAction SilentlyContinue
 
 } finally {
+    if ($hadSslCertFile) { $env:SSL_CERT_FILE = $oldSslCertFile } else { Remove-Item Env:SSL_CERT_FILE -ErrorAction SilentlyContinue }
     if ($hadActionsHome) { $env:ACTIONS_HOME = $oldActionsHome } else { Remove-Item Env:ACTIONS_HOME -ErrorAction SilentlyContinue }
     if ($hadTeamsAccount) { $env:OFFICE_BRIDGE_TEAMS_ACCOUNT = $oldTeamsAccount } else { Remove-Item Env:OFFICE_BRIDGE_TEAMS_ACCOUNT -ErrorAction SilentlyContinue }
 }
