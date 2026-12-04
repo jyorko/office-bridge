@@ -53,6 +53,8 @@ if __name__ == "__main__":
                 "--max-processes",
                 "1",
                 "--full-openapi-spec",
+                "--mcp-catalog-mode",
+                "full",
             ]
             + (["--auto-reload"] if dev else [])
         )

@@ -1,0 +1,45 @@
+name: Action Server
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Action Server
+        run: |
+          release=scripts/runtime-release.json
+          version=$(jq -r .version "$release")
+          url=$(jq -r .release_url "$release")
+          binary="$RUNNER_TEMP/action-server"
+          curl --fail --silent --show-error --location --retry 3 \
+            "$url/actions-runtime-$version-linux64" --output "$binary"
+          printf '%s  %s\n' "$(jq -r .linux_x64_sha256 "$release")" "$binary" | sha256sum -c -
+          chmod +x "$binary"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          echo "OFFICE_BRIDGE_TEST_SERVER=$binary" >> "$GITHUB_ENV"
+          echo "ACTIONS_HOME=$RUNNER_TEMP/office-rcc" >> "$GITHUB_ENV"
+      - name: Verify the shared RCC environment and package
+        run: |
+          action-server version
+          action-server env profile status --target actions --json |
+            jq -e '.rcc_version == "v18.20.0" and .verify_ssl == true'
+          action-server devenv --datadir .state/tasks task test-runtime
+          action-server devenv --datadir .state/tasks task lint
+          action-server devenv --datadir .state/tasks task format-check
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Windows setup and launcher with synthetic Office data
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:ACTIONS_HOME = Join-Path $env:RUNNER_TEMP 'office-rcc'
+          ./powershell/setup.ps1
+          $server = Join-Path $env:USERPROFILE '.local\bin\action-server.exe'
+          & $server devenv --datadir .state/tasks task test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

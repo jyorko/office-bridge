@@ -1,7 +1,8 @@
 {
-  "version": "1.1.2",
-  "asset": "actions-runtime-1.1.2-windows64.exe",
-  "release_url": "https://github.com/joshyorko/actions/releases/download/actions-runtime-1.1.2",
-  "checksum_sha256": "98294bae85dcbdb9257831408032a830d36b5f7772340e6ed01765ebcdb45cf3",
-  "asset_sha256": "72eefff54a47df22bdeb7ffd11746b6671325146eeac2e26f83afcab40244138"
+  "version": "1.2.0",
+  "asset": "actions-runtime-1.2.0-windows64.exe",
+  "release_url": "https://github.com/joshyorko/actions/releases/download/actions-runtime-1.2.0",
+  "checksum_sha256": "f50ef524f7b93fe6da104a3b440515717131fd3a18b302b111a1efd06f5f4e37",
+  "asset_sha256": "f0c492dbcc2153b9486e3a7992acec698820ab50cd923dc75bff2f4629c79435",
+  "linux_x64_sha256": "8d92cd36788f1a434ae31cb590bf26462f0391ca99838bef8c685f7e1d9f7cba"
 }

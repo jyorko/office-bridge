@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Actions Runtime",
-    "version": "1.1.1"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -24,7 +24,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum results, from 1 to 50.",
-                    "default": 20
+                    "default": 20,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   },
                   "unread_only": {
                     "type": "boolean",
@@ -1391,7 +1393,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum results, from 1 to 50.",
-                    "default": 20
+                    "default": 20,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object",
@@ -2056,7 +2060,9 @@
                   "body_text": {
                     "type": "string",
                     "title": "Body Text",
-                    "description": "Complete plain-text reply body, at most 20000 characters."
+                    "description": "Complete plain-text reply body, at most 20000 characters.",
+                    "maxLength": 20000,
+                    "minLength": 1
                   },
                   "expected_source": {
                     "properties": {
@@ -2741,7 +2747,8 @@
                   "expected_digest": {
                     "type": "string",
                     "title": "Expected Digest",
-                    "description": "Returned digest of body, subject, recipients, and sending account."
+                    "description": "Returned digest of body, subject, recipients, and sending account.",
+                    "pattern": "^[0-9a-f]{64}$"
                   }
                 },
                 "type": "object",
@@ -3278,17 +3285,23 @@
                   "recipient_email": {
                     "type": "string",
                     "title": "Recipient Email",
-                    "description": "Exact SMTP address of the intended recipient."
+                    "description": "Exact SMTP address of the intended recipient.",
+                    "maxLength": 254,
+                    "minLength": 3
                   },
                   "subject": {
                     "type": "string",
                     "title": "Subject",
-                    "description": "Plain-text subject, from 1 to 250 characters."
+                    "description": "Plain-text subject, from 1 to 250 characters.",
+                    "maxLength": 250,
+                    "minLength": 1
                   },
                   "body_text": {
                     "type": "string",
                     "title": "Body Text",
-                    "description": "Complete plain-text message body, at most 20000 characters."
+                    "description": "Complete plain-text message body, at most 20000 characters.",
+                    "maxLength": 20000,
+                    "minLength": 1
                   }
                 },
                 "type": "object",
@@ -3750,7 +3763,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum recognized chats, from 1 to 50.",
-                    "default": 30
+                    "default": 30,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object"
@@ -3926,7 +3941,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum loaded messages, from 1 to 50.",
-                    "default": 50
+                    "default": 50,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object",
@@ -4424,12 +4441,16 @@
                   "entry_id": {
                     "type": "string",
                     "title": "Entry Id",
-                    "description": "Exact message identity returned by outlook_get_message."
+                    "description": "Exact message identity returned by outlook_get_message.",
+                    "maxLength": 4096,
+                    "minLength": 1
                   },
                   "store_id": {
                     "type": "string",
                     "title": "Store Id",
-                    "description": "Exact store identity returned with the message."
+                    "description": "Exact store identity returned with the message.",
+                    "maxLength": 4096,
+                    "minLength": 1
                   },
                   "pdf_only": {
                     "type": "boolean",
@@ -4440,7 +4461,9 @@
                   "conversation_id": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1
                       },
                       {
                         "type": "null"
@@ -7818,7 +7841,9 @@
                   "name": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 120,
+                        "minLength": 1
                       },
                       {
                         "type": "null"
@@ -7831,7 +7856,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum references to return, up to 100.",
-                    "default": 100
+                    "default": 100,
+                    "maximum": 100.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object"
@@ -7975,7 +8002,9 @@
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum messages to collect, up to 50; fewer may return at the time bound.",
-                    "default": 20
+                    "default": 20,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object",
@@ -8486,12 +8515,15 @@
                   "body": {
                     "type": "string",
                     "title": "Body",
-                    "description": "Complete message text, sent only to the referenced chat."
+                    "description": "Complete message text, sent only to the referenced chat.",
+                    "maxLength": 2000,
+                    "minLength": 1
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique request ID; uncertain outcomes cannot be retried."
+                    "description": "Unique request ID; uncertain outcomes cannot be retried.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "body_format": {
                     "type": "string",
@@ -9155,22 +9187,27 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Exact existing message ID in the currently loaded chat."
+                    "description": "Exact existing message ID in the currently loaded chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   },
                   "expected_text": {
                     "type": "string",
                     "title": "Expected Text",
-                    "description": "Exact old message text used for optimistic concurrency checks."
+                    "description": "Exact old message text used for optimistic concurrency checks.",
+                    "maxLength": 2000
                   },
                   "body": {
                     "type": "string",
                     "title": "Body",
-                    "description": "Replacement message text."
+                    "description": "Replacement message text.",
+                    "maxLength": 2000,
+                    "minLength": 1
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique edit ID; uncertain outcomes cannot be retried."
+                    "description": "Unique edit ID; uncertain outcomes cannot be retried.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "body_format": {
                     "type": "string",
@@ -9308,13 +9345,17 @@
                   "query": {
                     "type": "string",
                     "title": "Query",
-                    "description": "Bounded text to search in the Teams directory."
+                    "description": "Bounded text to search in the Teams directory.",
+                    "maxLength": 120,
+                    "minLength": 1
                   },
                   "limit": {
                     "type": "integer",
                     "title": "Limit",
                     "description": "Maximum references to return, up to 50.",
-                    "default": 10
+                    "default": 10,
+                    "maximum": 50.0,
+                    "minimum": 1.0
                   }
                 },
                 "type": "object",
@@ -9607,17 +9648,20 @@
                   "pack_id": {
                     "type": "string",
                     "title": "Pack Id",
-                    "description": "SHA-256 ID returned by evidence_pack_create."
+                    "description": "SHA-256 ID returned by evidence_pack_create.",
+                    "pattern": "^[0-9a-f]{64}$"
                   },
                   "workspace": {
                     "type": "string",
                     "title": "Workspace",
-                    "description": "Exact workspace ID from the current Devsy inventory."
+                    "description": "Exact workspace ID from the current Devsy inventory.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique delivery ID; uncertain outcomes block automatic replay."
+                    "description": "Unique delivery ID; uncertain outcomes block automatic replay.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
                   }
                 },
                 "type": "object",
@@ -9842,17 +9886,22 @@
                   "question": {
                     "type": "string",
                     "title": "Question",
-                    "description": "User-authorized question. This sends content to Microsoft 365 Copilot."
+                    "description": "User-authorized question. This sends content to Microsoft 365 Copilot.",
+                    "maxLength": 2000,
+                    "minLength": 1
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique ID for the question; uncertain submissions cannot be replayed."
+                    "description": "Unique ID for the question; uncertain submissions cannot be replayed.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
                   },
                   "model": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 120,
+                        "minLength": 1
                       },
                       {
                         "type": "null"
@@ -9973,7 +10022,8 @@
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "The original question ID; this action never submits another question."
+                    "description": "The original question ID; this action never submits another question.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
                   }
                 },
                 "type": "object",
@@ -10275,7 +10325,9 @@
                   "model": {
                     "type": "string",
                     "title": "Model",
-                    "description": "Exact enabled name returned by teams_copilot_models."
+                    "description": "Exact enabled name returned by teams_copilot_models.",
+                    "maxLength": 120,
+                    "minLength": 1
                   }
                 },
                 "type": "object",
@@ -10423,7 +10475,8 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Message ID returned by read_chat."
+                    "description": "Message ID returned by read_chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   }
                 },
                 "type": "object",
@@ -10563,12 +10616,14 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Message ID returned by read_chat."
+                    "description": "Message ID returned by read_chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   },
                   "expected_text": {
                     "type": "string",
                     "title": "Expected Text",
-                    "description": "Exact message text returned by read_chat."
+                    "description": "Exact message text returned by read_chat.",
+                    "maxLength": 2000
                   }
                 },
                 "type": "object",
@@ -10736,22 +10791,27 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Message ID returned by read_chat."
+                    "description": "Message ID returned by read_chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   },
                   "expected_text": {
                     "type": "string",
                     "title": "Expected Text",
-                    "description": "Exact message text used to guard against changes."
+                    "description": "Exact message text used to guard against changes.",
+                    "maxLength": 2000
                   },
                   "reaction": {
                     "type": "string",
                     "title": "Reaction",
-                    "description": "Exact enabled name returned by message_reactions."
+                    "description": "Exact enabled name returned by message_reactions.",
+                    "maxLength": 80,
+                    "minLength": 1
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique reaction ID; uncertain outcomes cannot be replayed."
+                    "description": "Unique reaction ID; uncertain outcomes cannot be replayed.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   }
                 },
                 "type": "object",
@@ -10879,7 +10939,8 @@
                   "session_id": {
                     "type": "string",
                     "title": "Session Id",
-                    "description": "Stable ID for the user-authorized tracking scope."
+                    "description": "Stable ID for the user-authorized tracking scope.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "chats": {
                     "items": {
@@ -11033,12 +11094,14 @@
                   "session_id": {
                     "type": "string",
                     "title": "Session Id",
-                    "description": "Previously authorized tracking session."
+                    "description": "Previously authorized tracking session.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "work_id": {
                     "type": "string",
                     "title": "Work Id",
-                    "description": "Stable unique ID for this work claim."
+                    "description": "Stable unique ID for this work claim.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "chat": {
                     "properties": {
@@ -11066,12 +11129,14 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Exact task message ID returned by read_chat."
+                    "description": "Exact task message ID returned by read_chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   },
                   "expected_content": {
                     "type": "string",
                     "title": "Expected Content",
-                    "description": "Current content_text returned by message_reactions."
+                    "description": "Current content_text returned by message_reactions.",
+                    "maxLength": 2000
                   }
                 },
                 "type": "object",
@@ -11250,12 +11315,14 @@
                   "session_id": {
                     "type": "string",
                     "title": "Session Id",
-                    "description": "Tracking session that owns the claim."
+                    "description": "Tracking session that owns the claim.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "work_id": {
                     "type": "string",
                     "title": "Work Id",
-                    "description": "Exact claim ID used by work_begin."
+                    "description": "Exact claim ID used by work_begin.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   },
                   "chat": {
                     "properties": {
@@ -11283,7 +11350,8 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Exact task message ID used by work_begin."
+                    "description": "Exact task message ID used by work_begin.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   },
                   "outcome": {
                     "type": "string",
@@ -11496,7 +11564,8 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Exact task message ID used by work_begin."
+                    "description": "Exact task message ID used by work_begin.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   }
                 },
                 "type": "object",
@@ -11886,16 +11955,21 @@
                   },
                   "file_paths": {
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 32767,
+                      "minLength": 1
                     },
                     "type": "array",
                     "title": "File Paths",
-                    "description": "Absolute local file paths; paths are not retained in the ledger."
+                    "description": "Absolute local file paths; paths are not retained in the ledger.",
+                    "maxItems": 10,
+                    "minItems": 1
                   },
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Unique upload ID; uncertain outcomes require status reconciliation."
+                    "description": "Unique upload ID; uncertain outcomes require status reconciliation.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   }
                 },
                 "type": "object",
@@ -12055,7 +12129,8 @@
                   "request_id": {
                     "type": "string",
                     "title": "Request Id",
-                    "description": "Exact upload ID to reconcile."
+                    "description": "Exact upload ID to reconcile.",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
                   }
                 },
                 "type": "object",
@@ -12275,7 +12350,8 @@
                   "message_id": {
                     "type": "string",
                     "title": "Message Id",
-                    "description": "Exact settled message ID from a fresh read of that chat."
+                    "description": "Exact settled message ID from a fresh read of that chat.",
+                    "pattern": "^message-body-[0-9]{13}$"
                   }
                 },
                 "type": "object",
@@ -13096,12 +13172,15 @@
                   "view_id": {
                     "type": "string",
                     "title": "View Id",
-                    "description": "Opaque identity returned in that presentation. Reuse both fields for display retries."
+                    "description": "Opaque identity returned in that presentation. Reuse both fields for display retries.",
+                    "pattern": "^[0-9a-f]{32}$"
                   },
                   "window": {
                     "type": "string",
                     "title": "Window",
-                    "description": "Readable window label returned in the existing presentation."
+                    "description": "Readable window label returned in the existing presentation.",
+                    "maxLength": 160,
+                    "minLength": 1
                   }
                 },
                 "type": "object",
@@ -13152,6 +13231,161 @@
           }
         },
         "x-operation-kind": "tool"
+      }
+    },
+    "/api/managed-work-items/v1/decisions/evaluate": {
+      "post": {
+        "summary": "Evaluate",
+        "operationId": "evaluate_api_managed_work_items_v1_decisions_evaluate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/managed-work-items/v1/decisions/resolve": {
+      "post": {
+        "summary": "Resolve",
+        "operationId": "resolve_api_managed_work_items_v1_decisions_resolve_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/managed-work-items/v1/decisions/{receipt_id}": {
+      "get": {
+        "summary": "Read",
+        "operationId": "read_api_managed_work_items_v1_decisions__receipt_id__get",
+        "parameters": [
+          {
+            "name": "receipt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Receipt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/v1/search": {
+      "post": {
+        "tags": [
+          "MCP catalog"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_catalog_v1_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Search Api Catalog V1 Search Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/v1/describe": {
+      "post": {
+        "tags": [
+          "MCP catalog"
+        ],
+        "summary": "Describe",
+        "operationId": "describe_api_catalog_v1_describe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogDescribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Describe Api Catalog V1 Describe Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -16276,6 +16510,78 @@
         ],
         "title": "WorkItemResponse",
         "description": "Response with work item details."
+      },
+      "CatalogDescribeRequest": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "names",
+          "revision"
+        ],
+        "title": "CatalogDescribeRequest"
+      },
+      "CatalogSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "default": ""
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 20
+          },
+          "page_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CatalogSearchRequest"
       }
     }
   }

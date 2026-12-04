@@ -9,7 +9,7 @@ from office_bridge.presentation import MESSAGE_UI, MessageResponse, with_present
 from office_bridge.teams.models import ChatHistory, ChatPage, ChatRef
 
 
-@tool(read_only_hint=True, open_world_hint=False)
+@tool(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 def teams_list_chats(limit: Limit = 30) -> Response[ChatPage]:
     """List recognized loaded chats from the unique Teams Chat main window.
 

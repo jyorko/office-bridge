@@ -126,6 +126,16 @@ Downloads, profiles, SDK binaries, and durable send ledgers remain under `%LOCAL
 
 Bootstrap can recreate software and an empty profile after that directory is removed. It cannot recreate downloaded receipts or historic send ledgers. A full reset explicitly requested without backups removes those records; do not preserve or restore them against that request. An empty install verifies reads only; do not replay old send requests after removing their ledger.
 
-The SDK installer verifies the pinned Microsoft NuGet package and extracted DLL hashes. The bootstrap detects the installed WebView2 Runtime and installs the official Evergreen Runtime only when missing. Runtime versions are `actions-runtime==1.1.2` and `actions-core==1.1.0`. The Windows release executable is pinned to the same Runtime version with SHA-256 checks. Work Items `0.5.0` is a transitive Runtime dependency; Office Bridge does not use its workflows or storage.
+The SDK installer verifies the pinned Microsoft NuGet package and extracted DLL hashes. The bootstrap detects the installed WebView2 Runtime and installs the official Evergreen Runtime only when missing.
 
-Verification uses the Runtime's stateless MCP `2026-07-28` protocol with `server/discover` and per-request routing metadata.
+## Action Server compatibility
+
+The package pins `actions-runtime==1.2.0` and `actions-core==1.1.1`, with the matching SHA-256-checked executable. Runtime 1.3.0's PyPI wheel requires Core 1.1.2 and Work Items 0.6.0, which currently fail to resolve from public PyPI. The clean-install failure is tracked in [Actions #390](https://github.com/joshyorko/actions/issues/390).
+
+RCC 18.20.0 uses `uv-runtime` for the pinned Python and `uv` for PyPI packages in the shared environment. To inspect the native RCC settings profile, set `ACTIONS_HOME` to the same value used at startup and run `action-server env profile status --target actions --json`. Windows bootstrap still merges the device's trusted roots into the active profile and verifies the result.
+
+The server uses full MCP catalog mode to keep all existing direct tool names and the Office message App available. It also advertises `catalog_search`, `catalog_describe`, and `catalog_call`. Verification uses MCP `2026-07-28` with `server/discover` and per-request routing metadata. CI builds the staged ZIP and exercises nested arguments and discovery in full and compact modes without accessing Office.
+
+The Windows host and durable operation records enforce Office-specific account, composer, and receipt checks. Managed Work Items provides queue claims and run recovery. Claimed Decisions evaluates configured evidence under a separate policy and grant model. Those contracts do not replace the Office-side operation checks or the Teams tracking opt-in. Work Items remains a transitive Runtime dependency.
+
+Native chat and Work Items attachments handle files within their respective transport and storage scopes. Teams composer uploads and Outlook downloads obtain files from verified Office surfaces and apply Office-specific limits and receipts. They retain those paths and their existing MCP arguments. The local reading window also retains its presentation cache for displaying an existing result without replaying the original action.

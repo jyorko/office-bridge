@@ -2,24 +2,29 @@ spec-version: v2
 name: desktop-office
 description: Local Outlook actions and isolated background Teams automation.
 version: 0.1.0
-dependencies:
-  conda-forge:
-    - python=3.12.11
-  pypi:
-    - actions-core=1.1.0
-    - markdown-it-py=4.3.0
-    - pydantic=2.14.3
-    - robocorp-browser=2.4.0
-    - actions-runtime=1.1.2
-    - pyyaml=6.0.3
-    - pytest=9.0.3
-    - ruff=0.8.6
-    - tomlkit=0.15.2
+dependencies: rcc-provider-plan-v1
+rcc:
+  schema-version: 1
+  package-managers: {conda: uv-runtime, pypi: uv}
+  dependencies:
+    conda-forge:
+      - python=3.12.11
+    pypi:
+      - actions-core==1.1.1
+      - markdown-it-py==4.3.0
+      - pydantic==2.14.3
+      - robocorp-browser==2.4.0
+      - actions-runtime==1.2.0
+      - pyyaml==6.0.3
+      - pytest==9.0.3
+      - ruff==0.8.6
+      - tomlkit==0.15.2
 
 pythonpath:
   - src
 dev-tasks:
   test: python -m pytest tests -q
+  test-runtime: python -m pytest tests/test_action_server_release.py tests/test_package_layout.py -q
   lint: ruff check src scripts tests
   format: ruff format src scripts tests
   format-check: ruff format --check src scripts tests
@@ -52,6 +57,8 @@ dev-tasks:
 packaging:
   exclude:
     - ./.git/**
+    - ./.github/**
+    - ./.agents/**
     - ./docs/**
     - ./scripts/**
     - ./powershell/**
