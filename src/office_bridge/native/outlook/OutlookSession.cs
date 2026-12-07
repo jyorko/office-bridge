@@ -20,10 +20,31 @@ using Microsoft.Web.WebView2.Core;
 // This hidden window owns a persistent, isolated Outlook web session.
 public sealed class OutlookSession : ApplicationContext
 {
+    sealed class InboxSnapshot
+    {
+        public string Filter;
+        public List<Dictionary<string, object>> Matches;
+        public int Scanned;
+        public bool Complete;
+        public InboxCheckpoint Checkpoint;
+    }
+
+    sealed class InboxCheckpoint
+    {
+        public double ScrollTop;
+        public HashSet<string> Window;
+        public Dictionary<string, Dictionary<string, object>> Rows;
+    }
+
+    readonly Dictionary<string, InboxSnapshot> inboxSnapshots =
+        new Dictionary<string, InboxSnapshot>(StringComparer.Ordinal);
+    readonly Queue<string> inboxSnapshotOrder = new Queue<string>();
+
     sealed class InboxScanResult
     {
         public List<Dictionary<string, object>> Rows;
         public bool Truncated;
+        public InboxCheckpoint Checkpoint;
     }
 
     sealed class VerificationWindow : Form
@@ -1809,33 +1830,53 @@ public sealed class OutlookSession : ApplicationContext
         return summary;
     }
 
-    async Task<InboxScanResult> ScanInbox(string folder = "Inbox")
+    async Task<InboxScanResult> ScanInbox(string folder = "Inbox", InboxCheckpoint checkpoint = null)
     {
         SetStage("inbox_scan");
-        var rowsById = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
-        string step = "start";
+        var rowsById = checkpoint == null
+            ? new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal)
+            : new Dictionary<string, Dictionary<string, object>>(checkpoint.Rows, StringComparer.Ordinal);
+        string initialStep = checkpoint == null ? "start" : "resume";
+        string step = initialStep;
+        double scrollTop = 0;
+        bool canResume = false;
         bool restore = false;
         bool reachedBottom = false;
-        bool sawScrollContainer = false;
+        bool complete = false;
+        bool continuous = true;
+        HashSet<string> previousWindow = null;
         int stableBottoms = 0;
         int unchangedSteps = 0;
         int steps = 0;
-        DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+        int rowLimit = folder == "Inbox" ? 10000 : 500;
+        DateTime deadline = DateTime.UtcNow.AddSeconds(folder == "Inbox" ? 40 : 20);
         Exception failure = null;
         try
         {
-            while (DateTime.UtcNow < deadline && rowsById.Count < 500 && steps < 50)
+            while (DateTime.UtcNow < deadline && rowsById.Count < rowLimit && steps < (folder == "Inbox" ? 250 : 50))
             {
                 steps++;
                 SetStage("inbox_scan_script");
                 var result = await ExecuteMailScript(new Dictionary<string, object> {
-                    { "phase", "scan" }, { "step", step }, { "folder", folder }
+                    { "phase", "scan" }, { "step", step }, { "folder", folder },
+                    { "scroll_top", checkpoint == null ? 0 : checkpoint.ScrollTop }
                 });
+                if (folder == "Inbox" && TextField(result, "state") == "listed" &&
+                    BoolField(result, "has_scroll_container"))
+                {
+                    bool advanced = BoolField(result, "scroll_advanced");
+                    restore = true;
+                    await Task.Delay(150);
+                    result = await ExecuteMailScript(new Dictionary<string, object> {
+                        { "phase", "scan" }, { "step", "read" }, { "folder", folder }
+                    });
+                    result["scroll_advanced"] = advanced;
+                }
                 string state = TextField(result, "state");
                 if (state == "navigating_inbox")
                 {
                     await Task.Delay(250);
-                    step = "start";
+                    step = initialStep;
                     continue;
                 }
                 if (state != "listed")
@@ -1845,24 +1886,32 @@ public sealed class OutlookSession : ApplicationContext
                 if (!BoolField(result, "inbox_selected"))
                 {
                     await Task.Delay(200);
-                    step = "start";
+                    step = initialStep;
                     continue;
                 }
-                restore = BoolField(result, "has_scroll_container");
-                sawScrollContainer = sawScrollContainer || restore;
+                restore |= BoolField(result, "has_scroll_container");
                 SetStage("inbox_scan_rows");
                 var rows = Field(result, "rows") as System.Collections.IList;
                 if (rows == null)
                     throw new InvalidOperationException("mailbox_dom_unrecognized");
+                var windowRows = rows.Cast<object>().OfType<Dictionary<string, object>>()
+                    .ToList();
+                var window = new HashSet<string>(windowRows.Select(ConversationId), StringComparer.Ordinal);
+                scrollTop = Convert.ToDouble(Field(result, "scroll_top"), CultureInfo.InvariantCulture);
+                if (step == "resume" && (!BoolField(result, "has_scroll_container") ||
+                    !window.SetEquals(checkpoint.Window) || Math.Abs(scrollTop - checkpoint.ScrollTop) > 1))
+                    break;
+                canResume = false;
                 int before = rowsById.Count;
-                foreach (object rawRow in rows)
+                foreach (var row in windowRows)
                 {
-                    var row = rawRow as Dictionary<string, object>;
-                    if (row == null) continue;
                     string id = ConversationId(row);
                     if (!rowsById.ContainsKey(id))
                         rowsById.Add(id, row);
                 }
+                if (previousWindow != null && !window.Overlaps(previousWindow))
+                    continuous = false;
+                previousWindow = window;
                 unchangedSteps = before == rowsById.Count ? unchangedSteps + 1 : 0;
                 bool more = BoolField(result, "has_scroll_container") &&
                     !BoolField(result, "at_bottom");
@@ -1875,11 +1924,13 @@ public sealed class OutlookSession : ApplicationContext
                         stableBottoms = 0;
                     if (!BoolField(result, "has_scroll_container"))
                     {
-                        reachedBottom = true;
                         break;
                     }
                     if (stableBottoms >= 2)
+                    {
+                        complete = true;
                         break;
+                    }
                 }
                 else if (unchangedSteps >= 3)
                     break;
@@ -1887,8 +1938,9 @@ public sealed class OutlookSession : ApplicationContext
                     result.ContainsKey("scroll_advanced") &&
                     !BoolField(result, "scroll_advanced"))
                     break;
+                canResume = folder == "Inbox" && continuous && window.Count > 0;
                 step = "next";
-                await Task.Delay(150);
+                if (folder != "Inbox") await Task.Delay(150);
             }
         }
         catch (Exception exception)
@@ -1911,7 +1963,10 @@ public sealed class OutlookSession : ApplicationContext
             throw new InvalidOperationException("not_ready");
         return new InboxScanResult {
             Rows = rowsById.Values.ToList(),
-            Truncated = !reachedBottom || !sawScrollContainer || rowsById.Count >= 500
+            Truncated = !complete || !continuous,
+            Checkpoint = !complete && canResume && rowsById.Count < rowLimit
+                ? new InboxCheckpoint { ScrollTop = scrollTop, Window = previousWindow, Rows = rowsById }
+                : null
         };
     }
 
@@ -1921,9 +1976,6 @@ public sealed class OutlookSession : ApplicationContext
         int limit = Convert.ToInt32(Field(args, "limit"));
         if (limit < 1 || limit > 50)
             throw new InvalidOperationException("invalid_request");
-        var scan = await ScanInbox();
-        var rawRows = scan.Rows;
-        var matched = new List<Dictionary<string, object>>();
         var query = Field(args, "query") as Dictionary<string, object>;
         string subjectFilter = query == null ? "" : TextField(query, "subject_contains");
         string senderFilter = query == null ? "" : TextField(query, "sender_contains");
@@ -1945,7 +1997,36 @@ public sealed class OutlookSession : ApplicationContext
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out receivedAfter))
             throw new InvalidOperationException("invalid_request");
 
-        foreach (var row in rawRows)
+        string filter = DigestValues(storeIdentity, search.ToString(), subjectFilter,
+            senderFilter, afterFilter, unreadOnly.ToString());
+        string cursor = TextField(args, "cursor");
+        string snapshotId = Guid.NewGuid().ToString("N");
+        InboxSnapshot snapshot = null;
+        if (cursor.Length > 0)
+        {
+            var parts = cursor.Split('.');
+            if (parts.Length != 2 || !inboxSnapshots.TryGetValue(parts[0], out snapshot) ||
+                snapshot.Filter != filter)
+                throw new InvalidOperationException("invalid_request");
+            snapshotId = parts[0];
+            if (parts[1] == "scan")
+            {
+                if (snapshot.Checkpoint == null)
+                    return InboxSnapshotPage(snapshotId, snapshot, 0, limit);
+            }
+            else
+            {
+                int offset;
+                if (snapshot.Checkpoint != null || !Int32.TryParse(parts[1], out offset) ||
+                    offset < 1 || offset >= snapshot.Matches.Count)
+                    throw new InvalidOperationException("invalid_request");
+                return InboxSnapshotPage(snapshotId, snapshot, offset, limit);
+            }
+        }
+
+        var scan = await ScanInbox(checkpoint: snapshot == null ? null : snapshot.Checkpoint);
+        var matched = new List<Dictionary<string, object>>();
+        foreach (var row in scan.Rows)
         {
             var summary = Summary(row);
             string subject = TextField(summary, "subject");
@@ -1961,21 +2042,49 @@ public sealed class OutlookSession : ApplicationContext
                 senderText.IndexOf(senderFilter, StringComparison.OrdinalIgnoreCase) < 0) continue;
             if (filterAfter && received <= receivedAfter) continue;
             matched.Add(summary);
-            if (matched.Count >= 500) break;
         }
-        bool truncated = matched.Count > limit || scan.Truncated;
+        snapshot = new InboxSnapshot {
+            Filter = filter, Scanned = scan.Rows.Count, Complete = !scan.Truncated,
+            Checkpoint = scan.Checkpoint,
+            Matches = matched.OrderByDescending(row => TextField(row, "received_at"), StringComparer.Ordinal)
+                .ThenBy(row => TextField(Field(row, "ref") as Dictionary<string, object>,
+                    "conversation_id"), StringComparer.Ordinal).ToList()
+        };
+        if (inboxSnapshots.ContainsKey(snapshotId))
+            inboxSnapshots[snapshotId] = snapshot;
+        else if (snapshot.Matches.Count > limit || snapshot.Checkpoint != null)
+        {
+            if (inboxSnapshotOrder.Count == 8)
+                inboxSnapshots.Remove(inboxSnapshotOrder.Dequeue());
+            inboxSnapshotOrder.Enqueue(snapshotId);
+            inboxSnapshots.Add(snapshotId, snapshot);
+        }
+        return InboxSnapshotPage(snapshotId, snapshot, 0, limit);
+    }
+
+    static Dictionary<string, object> InboxSnapshotPage(
+        string id, InboxSnapshot snapshot, int offset, int limit)
+    {
+        var items = snapshot.Matches.Skip(offset)
+            .Take(snapshot.Checkpoint == null ? limit : 0).ToList();
+        int end = offset + items.Count;
+        string next = snapshot.Checkpoint != null ? id + ".scan" :
+            end < snapshot.Matches.Count ? id + "." + end : null;
         return new Dictionary<string, object> {
-            { "items", matched.Take(limit).ToList() },
-            { "truncated", truncated }, { "scanned_count", rawRows.Count }
+            { "items", items }, { "truncated", next != null || !snapshot.Complete },
+            { "scanned_count", snapshot.Scanned }, { "matched_count", snapshot.Matches.Count },
+            { "offset", offset }, { "scan_complete", snapshot.Complete },
+            { "scan_in_progress", snapshot.Checkpoint != null }, { "next_cursor", next }
         };
     }
 
     async Task OpenConversation(string conversation, string folder = "Inbox")
     {
         SetStage("message_open");
-        DateTime deadline = DateTime.UtcNow.AddSeconds(12);
+        DateTime deadline = DateTime.UtcNow.AddSeconds(folder == "Inbox" ? 22 : 12);
+        int stepLimit = folder == "Inbox" ? 150 : 50;
         string scanStep = "start";
-        for (int step = 0; step < 50 && DateTime.UtcNow < deadline; step++)
+        for (int step = 0; step < stepLimit && DateTime.UtcNow < deadline; step++)
         {
             var ready = await ExecuteMailScript(new Dictionary<string, object> {
                 { "phase", "scan" }, { "step", scanStep }, { "folder", folder },

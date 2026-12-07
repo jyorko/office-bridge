@@ -9,8 +9,10 @@ from pydantic import Field
 from office_bridge import desktop
 from office_bridge.models import Identifier, Limit, Text
 from office_bridge.outlook.models import (
+    ArchiveItem,
     ArchiveReceipt,
     AttachmentDownloads,
+    BulkArchiveResult,
     InboxPage,
     InboxQuery,
     MailDraft,
@@ -20,6 +22,7 @@ from office_bridge.outlook.models import (
     ReplyDraft,
     SendReceipt,
 )
+from office_bridge.outlook.service import bulk_archive
 from office_bridge.outlook.service import send_draft as submit_outlook_draft
 from office_bridge.presentation import (
     MAIL_ACTION_UI,
@@ -30,18 +33,24 @@ from office_bridge.presentation import (
 
 
 @tool(read_only_hint=True, open_world_hint=False, meta=MESSAGE_UI)
-def outlook_inbox_list(limit: Limit = 20, unread_only: bool = False) -> MessageResponse[InboxPage]:
-    """List recent inbox conversations within a bounded scan of 500 messages.
+def outlook_inbox_list(
+    limit: Limit = 20, unread_only: bool = False, cursor: Identifier | None = None
+) -> MessageResponse[InboxPage]:
+    """List inbox conversations in stable order within a mailbox scan.
 
     The returned reference is a conversation identity. Individual reads fail
     closed until the host can verify an exact message identity.
 
+    Follow next_cursor while scan_in_progress to finish collecting results.
+
     Args:
         limit: Maximum results, from 1 to 50.
         unread_only: Return only unread mail when true.
+        cursor: Next cursor from the same listing and Outlook host session.
     """
+    continuation = {"cursor": cursor} if cursor is not None else {}
     return with_presentation(
-        desktop.run("inbox_list", InboxPage, limit=limit, unread_only=unread_only),
+        desktop.run("inbox_list", InboxPage, limit=limit, unread_only=unread_only, **continuation),
         title="Unread inbox" if unread_only else "Inbox",
     )
 
@@ -67,11 +76,16 @@ def outlook_get_message(message: MessageRef) -> MessageResponse[MessageDetail]:
 
 
 @tool(read_only_hint=True, open_world_hint=False, meta=MESSAGE_UI)
-def outlook_search_inbox(query: InboxQuery, limit: Limit = 20) -> MessageResponse[InboxPage]:
-    """Search literal substrings within the newest 500 inbox items.
+def outlook_search_inbox(
+    query: InboxQuery, limit: Limit = 20, cursor: Identifier | None = None
+) -> MessageResponse[InboxPage]:
+    """Search literal substrings across a mailbox scan.
+
+    Follow next_cursor while scan_in_progress to finish collecting results.
 
     Args:
         query: Literal subject, sender, date, and unread filters.
+        cursor: Next cursor from the same filters and Outlook host session.
         limit: Maximum results, from 1 to 50.
     """
     filters = [
@@ -80,8 +94,9 @@ def outlook_search_inbox(query: InboxQuery, limit: Limit = 20) -> MessageRespons
         f"After {query.received_after.isoformat()}" if query.received_after else "",
         "Unread only" if query.unread_only else "",
     ]
+    continuation = {"cursor": cursor} if cursor is not None else {}
     return with_presentation(
-        desktop.run("search_inbox", InboxPage, query=query, limit=limit),
+        desktop.run("search_inbox", InboxPage, query=query, limit=limit, **continuation),
         title="Inbox search",
         scope=" · ".join(filter(None, filters)),
     )
@@ -176,6 +191,24 @@ def outlook_archive(
         expected_source: Unchanged content/version digest returned by the last read.
     """
     return desktop.run("archive", ArchiveReceipt, message=message, expected_source=expected_source)
+
+
+@tool(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
+def outlook_bulk_archive(
+    items: Annotated[list[ArchiveItem], Field(min_length=1, max_length=20)],
+    confirmation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None,
+) -> Response[BulkArchiveResult]:
+    """Preview exact inbox messages for archive or submit a previously reviewed batch.
+
+    Args:
+        items: Ordered exact message references and complete source versions.
+        confirmation_digest: After explicit user approval, supply the preview digest
+            with the same items. Repeat the confirmed request to resume pending items.
+    """
+    try:
+        return Response(result=bulk_archive(items, confirmation_digest))
+    except desktop.BridgeError as error:
+        raise ActionError(f"Outlook bulk archive failed: {error.code}.") from None
 
 
 @tool(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)

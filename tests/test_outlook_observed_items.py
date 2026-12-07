@@ -27,6 +27,51 @@ static class Harness
 {
     static void Check(bool value, string name) { if (!value) throw new Exception(name); }
 
+    static void CheckInboxPages()
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var snapshotType = typeof(OutlookSession).GetNestedType("InboxSnapshot", BindingFlags.NonPublic);
+        var snapshot = Activator.CreateInstance(snapshotType, true);
+        var matches = Enumerable.Range(0, 601).Where(i => i % 5 == 0)
+            .Select(i => new Dictionary<string, object> { { "fixture_id", i } }).ToList();
+        snapshotType.GetField("Matches").SetValue(snapshot, matches);
+        snapshotType.GetField("Scanned").SetValue(snapshot, 601);
+        snapshotType.GetField("Complete").SetValue(snapshot, true);
+        var method = typeof(OutlookSession).GetMethod("InboxSnapshotPage", flags);
+        var checkpointType = typeof(OutlookSession).GetNestedType("InboxCheckpoint", BindingFlags.NonPublic);
+        snapshotType.GetField("Checkpoint").SetValue(snapshot, Activator.CreateInstance(checkpointType, true));
+        snapshotType.GetField("Complete").SetValue(snapshot, false);
+        var progress = (Dictionary<string, object>)method.Invoke(null,
+            new object[] { "fixture", snapshot, 0, 50 });
+        Check((bool)progress["scan_in_progress"] && (string)progress["next_cursor"] == "fixture.scan" &&
+            ((List<Dictionary<string, object>>)progress["items"]).Count == 0, "scan continuation");
+        snapshotType.GetField("Checkpoint").SetValue(snapshot, null);
+        snapshotType.GetField("Complete").SetValue(snapshot, true);
+        var ids = new List<int>();
+        int offset = 0;
+        string cursor;
+        do
+        {
+            var page = (Dictionary<string, object>)method.Invoke(null,
+                new object[] { "fixture", snapshot, offset, 50 });
+            Check((int)page["scanned_count"] == 601 && (int)page["matched_count"] == 121,
+                "stable scan coverage");
+            Check((int)page["offset"] == offset && (bool)page["scan_complete"], "page progress");
+            ids.AddRange(((List<Dictionary<string, object>>)page["items"])
+                .Select(item => (int)item["fixture_id"]));
+            cursor = (string)page["next_cursor"];
+            Check((bool)page["truncated"] == (cursor != null), "complete snapshot truncation");
+            if (cursor != null) offset = Int32.Parse(cursor.Split('.')[1]);
+        } while (cursor != null);
+        Check(ids.SequenceEqual(Enumerable.Range(0, 601).Where(i => i % 5 == 0)),
+            "stable paging without skipped or repeated results");
+        snapshotType.GetField("Complete").SetValue(snapshot, false);
+        var partial = (Dictionary<string, object>)method.Invoke(null,
+            new object[] { "fixture", snapshot, offset, 50 });
+        Check(partial["next_cursor"] == null && (bool)partial["truncated"] &&
+            !(bool)partial["scan_complete"], "partial snapshot final page");
+    }
+
     static int Main()
     {
         var method = typeof(OutlookSession).GetMethod(
@@ -76,6 +121,7 @@ static class Harness
         Check(((List<Dictionary<string, object>>)b["recipients"]).Count == 0, "legacy address dropped");
         Check(!found.ContainsKey("conv-c"), "items without a version or with control characters");
         Check(run("[1,2,{\"x\":null}]").Count == 0, "unrelated json");
+        CheckInboxPages();
         Console.WriteLine("ok");
         return 0;
     }

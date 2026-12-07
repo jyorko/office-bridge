@@ -815,6 +815,7 @@
     const folder = folderState();
     if (folder.inbox_count !== 1) return { state: "inbox_ambiguous", rows: [] };
     if (!folder.inbox_selected) {
+      if (request.step === "restore") return { state: "not_ready" };
       if (hasComposer()) return { state: "draft_exists", rows: [] };
       folderItems(folderName)[0].click();
       return { state: "navigating_inbox", rows: [] };
@@ -827,9 +828,9 @@
     }
     const container = scrollContainer();
     let scrollAdvanced = false;
-    if (request.step === "start" && container) {
+    if (["start", "resume"].includes(request.step) && container) {
       window.__officeOutlookScanScroll = container.scrollTop;
-      container.scrollTop = 0;
+      container.scrollTop = request.step === "resume" ? Number(request.scroll_top) : 0;
     } else if (request.step === "next" && container) {
       const priorTop = container.scrollTop;
       container.scrollTop = Math.min(
@@ -849,6 +850,7 @@
       at_bottom: !container || container.scrollTop + container.clientHeight >= container.scrollHeight - 4,
       has_scroll_container: !!container,
       scroll_advanced: scrollAdvanced,
+      scroll_top: container ? container.scrollTop : 0,
       inbox_selected: folderState().inbox_selected,
     };
   }

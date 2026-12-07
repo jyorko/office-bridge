@@ -314,8 +314,16 @@ def message_view(result: dict, *, title: str = "Inbox", scope: str = "") -> View
         detail = [f"{count} {'message' if count == 1 else 'messages'}"]
         if "scanned_count" in result:
             detail.append(f"{result['scanned_count']} scanned")
-        if result["truncated"]:
+        empty = "No messages found"
+        if result.get("scan_in_progress"):
+            empty = "Continue the inbox scan to see results"
+        elif result.get("scan_complete") is False or (
+            result.get("scan_complete") is None and result["truncated"]
+        ):
             detail.append("Partial inbox results")
+            empty = "No matches in the scanned inbox items"
+        if result.get("next_cursor") and not result.get("scan_in_progress"):
+            detail.append("More results available")
         if scope:
             detail.append(scope)
         return View(
@@ -323,9 +331,7 @@ def message_view(result: dict, *, title: str = "Inbox", scope: str = "") -> View
             title=title,
             detail=" · ".join(detail),
             cards=cards,
-            empty="No matches in the scanned inbox items"
-            if result["truncated"]
-            else "No messages found",
+            empty=empty,
         )
     if "sender" in result:
         return View(source="Outlook", title="Mail", cards=[_mail(result)])

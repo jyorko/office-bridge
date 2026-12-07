@@ -70,6 +70,11 @@ class InboxPage(Model):
     items: list[MessageSummary]
     truncated: bool
     scanned_count: int
+    matched_count: int | None = None
+    offset: int = 0
+    scan_complete: bool | None = None
+    scan_in_progress: bool = False
+    next_cursor: str | None = None
 
 
 class ReplyDraft(Model):
@@ -106,6 +111,37 @@ class ArchiveReceipt(Model):
     original: MessageRef
     archived: MessageRef
     archived_at: datetime
+
+
+class ArchiveItem(Model):
+    message: MessageRef
+    expected_source: MessageVersion
+
+    @model_validator(mode="after")
+    def require_exact_source(self):
+        if (
+            not self.message.entry_id
+            or not self.message.conversation_id
+            or not self.expected_source.content_complete
+            or self.expected_source.folder_entry_id != "inbox"
+        ):
+            raise ValueError(
+                "Each archive item requires an exact inbox message and complete version."
+            )
+        return self
+
+
+class ArchiveOutcome(Model):
+    message: MessageRef
+    status: Literal["archived", "stale", "failed", "uncertain"]
+    code: str | None = None
+    receipt: ArchiveReceipt | None = None
+
+
+class BulkArchiveResult(Model):
+    confirmation_digest: str
+    items: list[ArchiveItem]
+    outcomes: list[ArchiveOutcome] = Field(default_factory=list)
 
 
 class AttachmentDownload(Model):

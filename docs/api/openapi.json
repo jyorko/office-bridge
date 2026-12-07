@@ -13,7 +13,7 @@
     "/api/actions/desktop-office/outlook-inbox-list/run": {
       "post": {
         "summary": "Outlook Inbox List",
-        "description": "List recent inbox conversations within a bounded scan of 500 messages.\nThe returned reference is a conversation identity. Individual reads fail\nclosed until the host can verify an exact message identity.",
+        "description": "List inbox conversations in stable order within a mailbox scan.\nThe returned reference is a conversation identity. Individual reads fail\nclosed until the host can verify an exact message identity.\n\nFollow next_cursor while scan_in_progress to finish collecting results.",
         "operationId": "outlook_inbox_list",
         "requestBody": {
           "content": {
@@ -33,6 +33,20 @@
                     "title": "Unread Only",
                     "description": "Return only unread mail when true.",
                     "default": false
+                  },
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cursor",
+                    "description": "Next cursor from the same listing and Outlook host session."
                   }
                 },
                 "type": "object"
@@ -243,6 +257,49 @@
                             "scanned_count": {
                               "type": "integer",
                               "title": "Scanned Count"
+                            },
+                            "matched_count": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Matched Count"
+                            },
+                            "offset": {
+                              "type": "integer",
+                              "title": "Offset",
+                              "default": 0
+                            },
+                            "scan_complete": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Scan Complete"
+                            },
+                            "scan_in_progress": {
+                              "type": "boolean",
+                              "title": "Scan In Progress",
+                              "default": false
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Next Cursor"
                             }
                           },
                           "additionalProperties": false,
@@ -1333,7 +1390,7 @@
     "/api/actions/desktop-office/outlook-search-inbox/run": {
       "post": {
         "summary": "Outlook Search Inbox",
-        "description": "Search literal substrings within the newest 500 inbox items.",
+        "description": "Search literal substrings across a mailbox scan.\nFollow next_cursor while scan_in_progress to finish collecting results.",
         "operationId": "outlook_search_inbox",
         "requestBody": {
           "content": {
@@ -1396,6 +1453,20 @@
                     "default": 20,
                     "maximum": 50.0,
                     "minimum": 1.0
+                  },
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cursor",
+                    "description": "Next cursor from the same filters and Outlook host session."
                   }
                 },
                 "type": "object",
@@ -1609,6 +1680,49 @@
                             "scanned_count": {
                               "type": "integer",
                               "title": "Scanned Count"
+                            },
+                            "matched_count": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Matched Count"
+                            },
+                            "offset": {
+                              "type": "integer",
+                              "title": "Offset",
+                              "default": 0
+                            },
+                            "scan_complete": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Scan Complete"
+                            },
+                            "scan_in_progress": {
+                              "type": "boolean",
+                              "title": "Scan In Progress",
+                              "default": false
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Next Cursor"
                             }
                           },
                           "additionalProperties": false,
@@ -13386,6 +13500,533 @@
             }
           }
         }
+      }
+    },
+    "/api/actions/desktop-office/outlook-bulk-archive/run": {
+      "post": {
+        "summary": "Outlook Bulk Archive",
+        "description": "Preview exact inbox messages for archive or submit a previously reviewed batch.",
+        "operationId": "outlook_bulk_archive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "items": {
+                    "items": {
+                      "properties": {
+                        "message": {
+                          "properties": {
+                            "entry_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 4096,
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Entry Id"
+                            },
+                            "conversation_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 4096,
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Conversation Id"
+                            },
+                            "store_id": {
+                              "type": "string",
+                              "maxLength": 4096,
+                              "minLength": 1,
+                              "title": "Store Id"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "store_id"
+                          ],
+                          "title": "MessageRef"
+                        },
+                        "expected_source": {
+                          "properties": {
+                            "modified_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Modified At"
+                            },
+                            "version_digest": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "title": "Version Digest"
+                            },
+                            "content_complete": {
+                              "type": "boolean",
+                              "title": "Content Complete"
+                            },
+                            "subject": {
+                              "type": "string",
+                              "title": "Subject"
+                            },
+                            "unread": {
+                              "type": "boolean",
+                              "title": "Unread"
+                            },
+                            "folder_entry_id": {
+                              "type": "string",
+                              "maxLength": 4096,
+                              "minLength": 1,
+                              "title": "Folder Entry Id"
+                            },
+                            "flagged": {
+                              "type": "boolean",
+                              "title": "Flagged"
+                            },
+                            "importance": {
+                              "type": "string",
+                              "enum": [
+                                "low",
+                                "normal",
+                                "high"
+                              ],
+                              "title": "Importance"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "version_digest",
+                            "content_complete",
+                            "subject",
+                            "unread",
+                            "folder_entry_id",
+                            "flagged",
+                            "importance"
+                          ],
+                          "title": "MessageVersion"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "message",
+                        "expected_source"
+                      ],
+                      "title": "ArchiveItem"
+                    },
+                    "type": "array",
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "title": "Items",
+                    "description": "Ordered exact message references and complete source versions."
+                  },
+                  "confirmation_digest": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Confirmation Digest",
+                    "description": "After explicit user approval, supply the preview digest\nwith the same items. Repeat the confirmed request to resume pending items."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "confirmation_digest": {
+                              "type": "string",
+                              "title": "Confirmation Digest"
+                            },
+                            "items": {
+                              "items": {
+                                "properties": {
+                                  "message": {
+                                    "properties": {
+                                      "entry_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 4096,
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Entry Id"
+                                      },
+                                      "conversation_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 4096,
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Conversation Id"
+                                      },
+                                      "store_id": {
+                                        "type": "string",
+                                        "maxLength": 4096,
+                                        "minLength": 1,
+                                        "title": "Store Id"
+                                      }
+                                    },
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "store_id"
+                                    ],
+                                    "title": "MessageRef"
+                                  },
+                                  "expected_source": {
+                                    "properties": {
+                                      "modified_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Modified At"
+                                      },
+                                      "version_digest": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{64}$",
+                                        "title": "Version Digest"
+                                      },
+                                      "content_complete": {
+                                        "type": "boolean",
+                                        "title": "Content Complete"
+                                      },
+                                      "subject": {
+                                        "type": "string",
+                                        "title": "Subject"
+                                      },
+                                      "unread": {
+                                        "type": "boolean",
+                                        "title": "Unread"
+                                      },
+                                      "folder_entry_id": {
+                                        "type": "string",
+                                        "maxLength": 4096,
+                                        "minLength": 1,
+                                        "title": "Folder Entry Id"
+                                      },
+                                      "flagged": {
+                                        "type": "boolean",
+                                        "title": "Flagged"
+                                      },
+                                      "importance": {
+                                        "type": "string",
+                                        "enum": [
+                                          "low",
+                                          "normal",
+                                          "high"
+                                        ],
+                                        "title": "Importance"
+                                      }
+                                    },
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "version_digest",
+                                      "content_complete",
+                                      "subject",
+                                      "unread",
+                                      "folder_entry_id",
+                                      "flagged",
+                                      "importance"
+                                    ],
+                                    "title": "MessageVersion"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "message",
+                                  "expected_source"
+                                ],
+                                "title": "ArchiveItem"
+                              },
+                              "type": "array",
+                              "title": "Items"
+                            },
+                            "outcomes": {
+                              "items": {
+                                "properties": {
+                                  "message": {
+                                    "properties": {
+                                      "entry_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 4096,
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Entry Id"
+                                      },
+                                      "conversation_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 4096,
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Conversation Id"
+                                      },
+                                      "store_id": {
+                                        "type": "string",
+                                        "maxLength": 4096,
+                                        "minLength": 1,
+                                        "title": "Store Id"
+                                      }
+                                    },
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "store_id"
+                                    ],
+                                    "title": "MessageRef"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "archived",
+                                      "stale",
+                                      "failed",
+                                      "uncertain"
+                                    ],
+                                    "title": "Status"
+                                  },
+                                  "code": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "title": "Code"
+                                  },
+                                  "receipt": {
+                                    "anyOf": [
+                                      {
+                                        "properties": {
+                                          "original": {
+                                            "properties": {
+                                              "entry_id": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 4096,
+                                                    "minLength": 1
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "title": "Entry Id"
+                                              },
+                                              "conversation_id": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 4096,
+                                                    "minLength": 1
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "title": "Conversation Id"
+                                              },
+                                              "store_id": {
+                                                "type": "string",
+                                                "maxLength": 4096,
+                                                "minLength": 1,
+                                                "title": "Store Id"
+                                              }
+                                            },
+                                            "additionalProperties": false,
+                                            "type": "object",
+                                            "required": [
+                                              "store_id"
+                                            ],
+                                            "title": "MessageRef"
+                                          },
+                                          "archived": {
+                                            "properties": {
+                                              "entry_id": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 4096,
+                                                    "minLength": 1
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "title": "Entry Id"
+                                              },
+                                              "conversation_id": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 4096,
+                                                    "minLength": 1
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "title": "Conversation Id"
+                                              },
+                                              "store_id": {
+                                                "type": "string",
+                                                "maxLength": 4096,
+                                                "minLength": 1,
+                                                "title": "Store Id"
+                                              }
+                                            },
+                                            "additionalProperties": false,
+                                            "type": "object",
+                                            "required": [
+                                              "store_id"
+                                            ],
+                                            "title": "MessageRef"
+                                          },
+                                          "archived_at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "title": "Archived At"
+                                          }
+                                        },
+                                        "additionalProperties": false,
+                                        "type": "object",
+                                        "required": [
+                                          "original",
+                                          "archived",
+                                          "archived_at"
+                                        ],
+                                        "title": "ArchiveReceipt"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "message",
+                                  "status"
+                                ],
+                                "title": "ArchiveOutcome"
+                              },
+                              "type": "array",
+                              "title": "Outcomes"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "confirmation_digest",
+                            "items"
+                          ],
+                          "title": "BulkArchiveResult"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The result for the action if it ran successfully"
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Error",
+                      "description": "The error message if the action failed for some reason"
+                    }
+                  },
+                  "type": "object",
+                  "title": "Response for Outlook Bulk Archive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-operation-kind": "tool"
       }
     }
   },

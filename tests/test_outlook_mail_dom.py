@@ -628,3 +628,56 @@ def test_send_rejects_changed_body_before_clicking(page):
     assert run_script(page, {**args, "body_text": "Edited body"})["state"] == "send_clicked"
     assert page.locator("body").get_attribute("data-send-clicks") == "1"
     assert page.get_by_role("dialog").count() == 1
+
+
+def test_virtual_inbox_scroll_resumes_across_601_conversations(page):
+    set_inbox(page)
+    page.evaluate("""() => {
+      const list = document.querySelector('[role=listbox]');
+      list.innerHTML = '<div style="height:12020px;position:relative"></div>';
+      const spacer = list.firstChild;
+      function render() {
+        const start = Math.floor(list.scrollTop / 20);
+        spacer.innerHTML = '';
+        for (let i = start; i < Math.min(start + 10, 601); i++) {
+          const row = document.createElement('div');
+          row.setAttribute('role', 'option');
+          row.dataset.convid = `fixture-${i}`;
+          row.style.cssText = `position:absolute;top:${i * 20}px;height:20px;width:100%`;
+          const subject = i % 5 === 0 ? 'Matching subject' : 'Other subject';
+          row.innerHTML = `<span data-testid="sender">Fixture</span><span>${subject}</span>
+            <time datetime="2026-11-18T12:00:00Z">12:00 PM</time>`;
+          spacer.append(row);
+        }
+      }
+      list.addEventListener('scroll', render);
+      window.renderInboxFixture = render;
+      list.scrollTop = 60;
+      render();
+    }""")
+
+    def scan(step, scroll_top=0):
+        run_script(page, {"phase": "scan", "step": step, "scroll_top": scroll_top})
+        page.evaluate("window.renderInboxFixture()")
+        return run_script(page, {"phase": "scan", "step": "read"})
+
+    observed = {}
+    window = set()
+    result = scan("start")
+    for iteration in range(100):
+        rows = {row["entry_id"]: row for row in result["rows"]}
+        assert not window or window.intersection(rows)
+        window = set(rows)
+        observed.update(rows)
+        if result["at_bottom"]:
+            break
+        if iteration == 30:
+            checkpoint = result["scroll_top"]
+            assert scan("restore")["scroll_top"] == 60
+            result = scan("resume", checkpoint)
+            assert result["scroll_top"] == checkpoint
+            assert {row["entry_id"] for row in result["rows"]} == window
+        result = scan("next")
+    assert set(observed) == {f"fixture-{i}" for i in range(601)}
+    assert sum(row["subject"] == "Matching subject" for row in observed.values()) == 121
+    assert scan("restore")["scroll_top"] == 60
