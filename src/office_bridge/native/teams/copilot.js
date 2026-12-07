@@ -1,6 +1,6 @@
 (request) => {
   if (location.hostname !== 'm365copilotapp.svc.cloud.microsoft' ||
-      !/^\/chat(?:\/conversation\/[0-9a-f-]{36})?\/?$/i.test(location.pathname))
+      !/^\/(?:home|chat(?:\/conversation\/[0-9a-f-]{36})?)\/?$/i.test(location.pathname))
     return {state: 'unsupported_surface'};
   const visible = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const all = selector => Array.from(document.querySelectorAll(selector)).filter(visible);
@@ -9,7 +9,8 @@
     label:(e.getAttribute('aria-label')||e.getAttribute('title')||'').slice(0,160),
     text:(e.innerText||'').slice(0,120),checked:e.getAttribute('aria-checked'),
     editable:e.getAttribute('contenteditable'),disabled:!!e.disabled});
-  const editors = all('#m365-chat-editor-target-element[role="textbox"][aria-label="Message Copilot"]');
+  const editors = all('[role="textbox"][aria-label="Message Copilot"]')
+    .filter(e=>e.isContentEditable);
   const work = all('[role="switch"]').filter(e => /Work IQ/i.test(e.getAttribute('aria-label')||''));
   const workLabel = work.length === 1 ? work[0].getAttribute('aria-label') : null;
   const workEnabled = work.length === 1 && work[0].getAttribute('aria-checked') === 'true' &&
@@ -26,9 +27,13 @@
     return value.trim();
   };
   const active=window.__officeCopilotQuery;
-  if (request.phase === 'status') return {state:editor && workEnabled &&
-      !(active && active.clicked && !active.completed) ? 'ready' : 'not_ready',
-    work_iq_enabled:workEnabled, composer_nonempty:!!editor && text(editor).length>0,model:currentModel};
+  if (request.phase === 'status') {
+    if (!editor && !editors.length && !work.length && !modelButtons.length)
+      return {state:'frame_loading'};
+    return {state:editor && workEnabled && !(active && active.clicked && !active.completed)
+        ? 'ready' : 'not_ready', work_iq_enabled:workEnabled,
+      composer_nonempty:!!editor && text(editor).length>0,model:currentModel};
+  }
   if (request.phase === 'models' || request.phase === 'select_model') {
     if (!modelButton || modelButton.disabled || modelButton.getAttribute('aria-disabled')==='true' ||
         !editor || !workEnabled) return {state:'model_selector_unavailable'};
@@ -121,7 +126,7 @@
     return {state:text(editor)===previous.question.trim() ? 'prepared' : 'input_unverified'};
   }
   if (request.phase === 'prepare') {
-    if (!editor || !workEnabled || editor.getAttribute('data-lexical-editor') !== 'true')
+    if (!editor || !workEnabled)
       return {state:'not_ready'};
     if (typeof request.question !== 'string' || request.question.length<1 || request.question.length>2000 ||
         !/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(request.requestId||'')) return {state:'invalid_request'};

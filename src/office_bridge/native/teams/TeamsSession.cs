@@ -310,7 +310,13 @@ public sealed class TeamsSession : ApplicationContext
             {
                 if (DateTime.UtcNow >= deadline) break;
                 if (frame.IsDestroyed() != 0) continue;
-                var value = await ExecuteCopilot(frame, new Dictionary<string, object> { {"phase", "status"} });
+                Dictionary<string, object> value;
+                try
+                {
+                    value = await ExecuteCopilot(frame, new Dictionary<string, object> { {"phase", "status"} });
+                }
+                catch (TimeoutException) { continue; }
+                catch (COMException) { continue; }
                 string state = Convert.ToString(value["state"]);
                 if (state == "ready" || state == "not_ready")
                 {

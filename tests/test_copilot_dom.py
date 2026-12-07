@@ -9,7 +9,8 @@ SCRIPT = (
 
 
 @pytest.mark.parametrize("reply_layout", ["single", "placeholder", "split"])
-def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, reply_layout):  # noqa: F811
+@pytest.mark.parametrize("route_path", ["chat", "home"])
+def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, reply_layout, route_path):  # noqa: F811
     html = """<button role="switch" aria-label="Turn off Work IQ" aria-checked="true">Work IQ</button>
       <span style="display:inline-block;min-width:100px;min-height:30px" id="m365-chat-editor-target-element" role="textbox" aria-label="Message Copilot" contenteditable="true" data-lexical-editor="true"></span>
       <button aria-label="Send" onclick="window.clicks=(window.clicks||0)+1">Send</button>"""
@@ -17,7 +18,11 @@ def test_copilot_guards_drafts_work_iq_and_duplicate_clicks(page, reply_layout):
         "https://m365copilotapp.svc.cloud.microsoft/**",
         lambda route: route.fulfill(body=html, content_type="text/html"),
     )
-    page.goto("https://m365copilotapp.svc.cloud.microsoft/chat")
+    if route_path == "home":
+        html = html.replace(' id="m365-chat-editor-target-element"', "").replace(
+            ' data-lexical-editor="true"', ""
+        )
+    page.goto(f"https://m365copilotapp.svc.cloud.microsoft/{route_path}")
 
     def run(phase):
         return page.evaluate(
